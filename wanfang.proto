@@ -1,0 +1,252 @@
+syntax = "proto3";
+
+package com.wanfangdata.fz;
+
+// ==================== 枚举 ====================
+
+enum SearchModule {
+  NULL = 0;
+  SEARCH_NAVIGATE_NEW = 1;
+  SEARCH_NAVIGATE_OLD = 2;
+  SEARCH_WHOLE = 3;
+  SEARCH_ITEM = 4;
+  SEARCH_DETAILS_NEW = 5;
+  SEARCH_DETAILS_OLD = 6;
+  SEARCH_INSIDE_THE_BOOK = 7;
+  SEARCH_FULL_TEXT = 8;
+  SEARCH_REFERENCE = 9;
+}
+
+// ==================== 通用消息 ====================
+
+message Sort {
+  enum Order {
+    ASC = 0;
+    DESC = 1;
+  }
+  string field = 1;
+  Order order = 2;
+}
+
+message Restriction {
+  string field = 1;
+  string value = 2;
+}
+
+message FacetField {
+  string field = 1;
+  Sort sort = 2;
+  int32 page_num = 3;
+  int32 page_size = 4;
+  repeated FacetField sub_facets = 5;
+}
+
+// ==================== 资源类型 ====================
+
+message TLCNew {
+  string id = 17;
+  string title = 35;
+  string content = 8;
+  repeated string editorial = 15;   // 编纂单位
+  repeated string editor = 14;      // 编辑
+  repeated string publisher = 23;   // 出版者
+  string date = 11;                 // 出版时间
+  int32 year = 31;
+  string timelimit = 29;            // 内容时限
+  bool hasreference = 30;           // 是否有引用
+  bool isnational = 18;
+  string province = 22;
+  string city = 7;
+  string county = 9;
+  int32 regioncode = 24;
+  repeated string regioncodeforsearch = 32;
+  string categorylevel = 6;         // 分类级别
+  string regionlevel = 26;          // 地区级别
+  repeated string albumcategory = 1; // 专辑分类
+  repeated string keyword = 19;
+  int32 pagecount = 21;
+  string onlinedate = 20;
+  string isbn = 33;
+  string dbid = 34;                 // 数据库ID: FZ_New
+  repeated string boughtuserid = 3;
+  string time = 36;
+  string resourcetype = 37;
+}
+
+message TLCNewItem {
+  // 条目消息 - 字号太大，用 varint 编码
+  // 具体字段需要进一步逆向，此处为占位
+  string id = 1;
+  string title = 2;
+}
+
+message TLCOld {
+  string id = 1;
+  string title = 2;
+}
+
+message TLCOldItem {
+  string id = 1;
+  string title = 2;
+}
+
+message TLCReference {
+  string id = 1;
+  string title = 2;
+}
+
+// ==================== 搜索服务请求 ====================
+
+message QueryRequest {
+  string query_word = 1;
+  SearchModule module = 2;
+  repeated Restriction restriction = 3;
+  Sort sort = 4;
+  int32 page_num = 10;
+  int32 page_size = 11;
+}
+
+message FacetRequest {
+  string query_word = 1;
+  SearchModule module = 2;
+  repeated Restriction restriction = 3;
+  repeated FacetField facet_field = 4;
+  string measure_field = 5;
+}
+
+message GetRequest {
+  enum ResourcesType {
+    NEW = 0;
+    OLD = 1;
+    OLD_TXT = 2;
+    NEW_ITEM = 3;
+    OLD_ITEM = 4;
+    REFERENCE = 5;
+  }
+  string resources_id = 1;
+  SearchModule module = 2;
+  ResourcesType type = 3;
+}
+
+message ItemTreeRequest {
+  enum ResourcesModule {
+    NEW = 0;
+    OLD = 1;
+  }
+  enum ResourcesType {
+    WHOLE = 0;
+    ITEM = 1;
+  }
+  string id = 1;
+  ResourcesModule module = 2;
+  ResourcesType type = 3;
+}
+
+message CoordinateRequest {
+  string pid = 1;
+}
+
+message SubsetCoordinateRequest {
+  string id = 1;
+}
+
+// ==================== 搜索服务响应 ====================
+
+message QueryResult {
+  string type = 1;
+  string uid = 2;
+  oneof data {
+    TLCNew localchroniclenew = 243;
+    TLCNewItem localchroniclenewitem = 244;
+    TLCOld localchronicleold = 245;
+    TLCOldItem localchronicleolditem = 246;
+    TLCReference localchroniclereference = 296;
+  }
+}
+
+message QueryResponse {
+  int32 status = 1;
+  Result result = 2;
+  message Result {
+    int64 total_count = 1;
+    repeated QueryResult data_list = 2;
+  }
+}
+
+message FacetResult {
+  string val = 1;
+  string text = 2;
+  int64 count = 3;
+  map<string, FacetResponse.Result> sub_facet_results = 4;
+}
+
+message FacetResponse {
+  int32 status = 1;
+  map<string, Result> result = 2;
+  int64 total_count = 3;
+  map<string, double> measure_results = 4;
+  message Result {
+    repeated FacetResult buckets = 1;
+  }
+}
+
+message GetResponse {
+  int32 status = 1;
+  QueryResult result = 2;
+}
+
+message ItemTreeResponse {
+  int32 status = 1;
+  repeated QueryResult result = 2;
+}
+
+message CoordinateResponse {
+  int32 status = 1;
+  Result result = 2;
+  message Result {
+    // 坐标搜索结果
+    repeated QueryResult data_list = 1;
+  }
+}
+
+message SubsetCoordinateResponse {
+  int32 status = 1;
+  Result result = 2;
+  message Result {
+    repeated QueryResult data_list = 1;
+  }
+}
+
+// ==================== 信息服务 ====================
+
+message UidParsingRequest {
+  string uid = 1;
+}
+
+message ConfigsRequest {}
+
+message UidParsingResponse {
+  int32 status = 1;
+  // ... 其他字段
+}
+
+message ConfigResponse {
+  int32 status = 1;
+  map<string, string> result = 2;
+}
+
+// ==================== 服务定义 ====================
+
+service SearchService {
+  rpc Query(QueryRequest) returns (QueryResponse);
+  rpc Facet(FacetRequest) returns (FacetResponse);
+  rpc Get(GetRequest) returns (GetResponse);
+  rpc ItemTreeSearch(ItemTreeRequest) returns (stream ItemTreeResponse);
+  rpc CoordinateSearch(CoordinateRequest) returns (CoordinateResponse);
+  rpc SubsetCoordinateSearch(SubsetCoordinateRequest) returns (SubsetCoordinateResponse);
+}
+
+service InformationService {
+  rpc UidParsing(UidParsingRequest) returns (UidParsingResponse);
+  rpc Configs(ConfigsRequest) returns (ConfigResponse);
+}
